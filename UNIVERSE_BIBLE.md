@@ -1,4 +1,4 @@
-<!-- НАЗНАЧЕНИЕ: Справочник исходников, памяти, состояний и вычислительных контрактов. -->
+<!-- Что делает: справочник исходников, памяти, состояний и вычислительных контрактов UNIVERSE. Дерево файлов и §8.5 сверены с кодом 12.12.2026. -->
 <!-- РАЗДЕЛЫ: Обзор; Фазы; Карта модулей; Runtime; Память; Финал; Модели; Представление; Диагностика; Проверки; Сборка; Лицензии. -->
 # UNIVERSE — технический справочник
 
@@ -43,6 +43,7 @@ UNIVERSE — интерактивная аудиовизуальная инст�
 
     universe/
     ├── .github/workflows/deploy.yml           # Проверки Python/Rust/TypeScript/WASM, сборка и публикация Pages
+    ├── .github/workflows/ci.yml               # Те же проверки без публикации: pull request в main/site и пуши в site (§11)
     ├── backend/                               # [ОФЛАЙН-ИНСТРУМЕНТ / CI VERIFIER] Научное и верификационное ядро Python 3
     │   ├── api/transport.py                   # build_health_and_parity_report(), generate_live_binary_step()
     │   ├── core/
@@ -55,6 +56,7 @@ UNIVERSE — интерактивная аудиовизуальная инст�
     │   └── main.py                            # UniverseTelemetryHTTPHandler, run_cli_verification() (--verify)
     ├── physics_engine/                        # [RUST/WASM PROVIDER + NATIVE TESTS] Kuramoto и контрольные REF64 орбиты
     │   ├── Cargo.toml                         # crate-type = ["cdylib"]
+    │   ├── Cargo.lock                         # Закреплённые версии зависимостей крейта
     │   └── src/
     │       ├── lib.rs                         # Raw C ABI v1, импорт состояния, метрики и native-тесты
     │       ├── memory.rs                      # SceneBufferHeader (#[repr(C)], 24 байта), SceneStateSoA (MAX_CAPACITY=1024)
@@ -79,6 +81,7 @@ UNIVERSE — интерактивная аудиовизуальная инст�
     │   │   └── favicon.png                    # Растровая иконка вкладки
     │   └── src/
     │       ├── assets/fonts/                 # Локальные наборы Noto: общие Vite URL для CSS и preload
+    │       ├── env.d.ts                       # Клиентские типы Vite, глобальные декларации CSS/WGSL/WASM и JSX
     │       ├── pages/index.astro              # Точка входа HTML (<title>Alexey Dubnov</title>), холст, баннер звука, док
     │       ├── styles/
     │       │   ├── universe.css              # Точка входа: упорядоченные импорты восьми модулей 01–08
@@ -89,7 +92,7 @@ UNIVERSE — интерактивная аудиовизуальная инст�
     │       │   ├── 05-finale-card.css         # Финальная визитка, квантовая строка и действия
     │       │   ├── 06-responsive.css         # Адаптивные диапазоны и уменьшение движения
     │       │   ├── 07-explanations.css       # Пять терминов, центральный док, окно и формулы
-    │       │   └── 08-project-planets.css    # Ветка site: планеты-проекты и полноэкранный просмотрщик проекта
+    │       │   └── 08-project-planets.css    # Планеты-проекты и полноэкранный просмотрщик проекта (§8.5)
     │       ├── core/
     │       │   ├── contracts.ts               # Канонические типы PhaseId, SingularityAct, WorldEntity, TelemetrySnapshot
     │       │   ├── explainerTopics.ts         # Неизменяемые 15 учебных тем, формулы и ссылки на исходники
@@ -111,8 +114,9 @@ UNIVERSE — интерактивная аудиовизуальная инст�
     │       │   ├── integrationRegistry.ts     # IntegrationRegistryManager (8 модулей, p50/p95 перцентили шага)
     │       │   ├── qualityGovernor.ts         # QualityGovernor (EMA времени кадра, профили HIGH/MEDIUM/LOW, гистерезис 3.5 с)
     │       │   ├── explanationAssembly.ts     # Часы и поле пыли, собирающей окно путеводителя и рассыпающейся при закрытии
-    │       │   ├── projectCatalog.ts          # Ветка site: 21 проект портфолио — сайт и код на GitHub, имя, цвет, размер, фавикон
-    │       │   ├── planetOrbits.ts            # Ветка site: широкие и собранные орбиты планет, разлёт по фазам, глубина, края экрана
+    │       │   ├── sceneExplanationFocus.ts   # Плавный контекст выбранного пояснения без изменения сценария и физики
+    │       │   ├── projectCatalog.ts          # 22 проекта портфолио — сайт и код на GitHub, имя, цвет, размер, фавикон
+    │       │   ├── planetOrbits.ts            # Широкие и собранные орбиты планет, разлёт по фазам, глубина, края экрана
     │       │   └── resourceLedger.ts          # ResourceLedgerManager (5 категорий + underflowCount + disposerErrors)
     │       ├── store/
     │       │   ├── universeState.ts           # UniverseStore, smootherstep(), syncViewportLayoutMode(), 5 фаз, 4 подакта
@@ -141,13 +145,17 @@ UNIVERSE — интерактивная аудиовизуальная инст�
     │       │   ├── hud/hudDomOrchestrator.ts   # Канонический текст, syncHudDomWithState(), bindHudDockLayout()
     │       │   ├── hud/localeController.ts     # mountLocaleControls(), сохранённые источники, выбранный front / EN back
     │       │   ├── hud/keyboardShortcuts.ts    # bindUniverseKeyboardShortcuts(): клавиши управления и освобождение обработчика
+    │       │   ├── hud/pointerControls.ts      # Ввод линзы BREACH с исключением интерфейса и сбросом за пределами окна
     │       │   ├── passes/
     │       │   │   ├── cosmosPass.ts          # Световое эхо, пылевые облака, сигналы и когнитивные полушария
     │       │   │   ├── nexusPass.ts           # Рёбра графа, импульсы и частицы разных эшелонов
     │       │   │   ├── breachPass.ts          # Мембрана BREACH, рефракция и глубинная сеть Z4
     │       │   │   ├── singularityPass.ts     # Корона, Точка Нуля и начальный Canvas-одометр
     │       │   │   ├── explanationAssemblyPass.ts # Вихрь пыли, собирающий окно путеводителя, и его рассыпание в основном Canvas
+    │       │   │   ├── explanationFocusPass.ts # Сдержанный акцент на точках и связях выбранной темы путеводителя
+    │       │   │   ├── lensDispersionPass.ts  # Эскиз цветового края BREACH LENS, только по ?optics=dispersion
     │       │   │   └── nodeCallout.ts         # Общая отрисовка выносок узлов (кэш готовых подписей с тенью)
+    │       │   ├── rendering/particleGlowAtlas.ts # Ограниченный атлас повторяющихся свечений частиц с исходным fallback
     │       │   ├── ouroboros/
     │       │   │   ├── OuroborosEffect.ts     # Общий кадр, выбор WebGPU/Canvas, диагностика и освобождение
     │       │   │   ├── gpuRenderer.ts         # Компиляция, pixel self-test, depth/light passes и GPU lifecycle
@@ -163,8 +171,8 @@ UNIVERSE — интерактивная аудиовизуальная инст�
     │       │   ├── explanationTrail.ts       # Проявление окна на месте пылевой сборки (поза окна) и рассыпание при закрытии
     │       │   ├── explanationTextReveal.ts  # Сборка вводных абзацев в физическом LTR-порядке, включая иврит
     │       │   ├── explanationButtonMotion.ts # Внутренние призмы: покачивание, отдельные тени и блики
-    │       │   ├── ProjectPlanets.ts         # Ветка site: mountProjectPlanets() — полёт, наведение, касание, название по кругу
-    │       │   └── ProjectViewer.ts          # Ветка site: mountProjectViewer() — модальный <dialog> с iframe проекта, пауза сцены
+    │       │   ├── ProjectPlanets.ts         # mountProjectPlanets() — полёт, наведение, касание, название по кругу
+    │       │   └── ProjectViewer.ts          # mountProjectViewer() — модальный <dialog> с iframe проекта, пауза сцены
     │       ├── utils/audioSync.ts             # AudioSyncEngine (Web Audio API, iOS audioSession, снятие слушателей с 1-го тапа)
     │       └── tests/
     │           ├── parityAndSeams.test.ts     # runUniverseVerificationSuite() — Регрессионные проверки ядра и DOM lifecycle
@@ -185,6 +193,15 @@ UNIVERSE — интерактивная аудиовизуальная инст�
     │           ├── ouroborosModel.test.ts     # Детерминизм 3D-геометрии, материалы, нормали и границы
     │           ├── ouroborosEpisode.test.ts   # Время эпизода, размещение, пять фаз и reduced motion
     │           ├── ouroborosFieldMorph.test.ts # Передача экранных источников, интерполяция и защита буфера
+    │           ├── audioCommands.test.ts      # Первый AUDIO-жест, отложенная загрузка и гонка play/mute
+    │           ├── lensDispersion.test.ts     # Цветовой эскиз линзы: включение по ссылке, непрерывность, бюджет
+    │           ├── localeResolution.test.ts   # Приоритет языка: ссылка, сохранённый выбор, браузер
+    │           ├── nodeCallout.test.ts        # Инженерные подписи у краёв экрана и при высоком DPR
+    │           ├── particleGlowAtlas.test.ts  # Атлас свечений: предел, прозрачность, fallback, освобождение
+    │           ├── pointerControls.test.ts    # Ввод линзы, исключения интерфейса, очистка на выходе и отмене
+    │           ├── qualityGovernor.test.ts    # Гистерезис качества и честный p95 при задержках и ошибочных данных
+    │           ├── sceneExplanationFocus.test.ts # Связь пояснений со сценой, переходы и бюджет акцента
+    │           ├── projectPlanets.test.ts     # Каталог, орбиты, разлёт, пауза сцены и просмотрщик (§8.5)
     │           └── fixtures/nexusParity24.json # Общие входы и полный результат TS/Python, 40 рёбер
     ├── docs/
     │   ├── ARCHITECTURE.md                    # Краткий архитектурный обзор
@@ -193,7 +210,7 @@ UNIVERSE — интерактивная аудиовизуальная инст�
     │   ├── VISUAL_AUDIO_DIRECTION.md          # Фазы, художественные мотивы, символы и звук
     │   └── study_materials/MATHEMATICAL_AND_ASTROPHYSICAL_MODELS.md
     ├── package.json                           # Корневой манифест монорепозитория (workspaces: ["frontend"])
-    ├── README.md                              # Двуязычная публичная витрина проекта (EN + RU)
+    ├── README.md                              # Публичная витрина проекта на пяти языках (RU, EN, HE, ES, FR)
     └── UNIVERSE_BIBLE.md                      # Справочник модулей, памяти и вычислительных контрактов
 
 ---
@@ -210,7 +227,7 @@ UNIVERSE — интерактивная аудиовизуальная инст�
 | **Графовый движок NEXUS** | `frontend/src/bridge/simulationWorker.ts` (`NexusGraphEngine`), `bridge/nexusGraphWorker.ts`, `bridge/nexusGraphWorkerClient.ts` | `[WEB WORKER / TS FALLBACK]` | С интервалом `0.12 с` симуляционного времени пересобирается в Web Worker, включая старт/рестарт; при его недоступности работает синхронный резерв. Плоский `Float64Array` передаётся без копирования, граф и метрики применяются вместе только текущему поколению. Пока первый ответ не готов, частицы видны без новых рёбер, графовая телеметрия после сброса нулевая. Старый pending может задержать связи до ответа/watchdog, не блокируя кадры ожиданием. Метка источника в UI — `[ts/graph_engine]`; готовность Worker отражает реальный ответ. |
 | **Нативные DOM/SVG слои** | `frontend/src/layers/Layer2..Layer5.tsx` | `[РЕАЛИЗОВАНО В RUNTIME]` | Собственная легковесная фабрика `React.createElement` (без пакета React). Монтирует DOM один раз и обновляет числа через `data-bind`; контуры и одометр используют общий кадр, а квантовая строка — ритм `18–26 Гц`. |
 | **Путеводитель** | `core/explainerTopics.ts`, `core/explainerTranslations.ts`, `layers/ExplanationDialog.ts`, `layers/explanationTrail.ts`, `layers/explanationTextReveal.ts`, `layers/explanationButtonMotion.ts`, `core/explanationAssembly.ts`, `engine/passes/explanationAssemblyPass.ts`, `styles/07-explanations.css` | `[РЕАЛИЗОВАНО В RUNTIME]` | 15 тем на RU/EN/HE/ES, немодальная панель, формулы, исходники, сборка окна из пыли сцены и рассыпание при закрытии, вводный текст, внутренние призмы и общий Starfall; сцена продолжает работу. |
-| **Планеты-проекты (ветка site)** | `core/projectCatalog.ts`, `core/planetOrbits.ts`, `layers/ProjectPlanets.ts`, `layers/ProjectViewer.ts`, `styles/08-project-planets.css` | `[РЕАЛИЗОВАНО В RUNTIME]` | После визитки первого цикла 21 проект портфолио летает по сцене планетами: в фазах 01–04 у краёв, к финалу — кольцом вокруг Уробороса. Нажатие открывает живой сайт проекта и ссылку на его код в полноэкранном окне, сцена на это время стоит и молчит (§8.5). |
+| **Планеты-проекты (§8.5)** | `core/projectCatalog.ts`, `core/planetOrbits.ts`, `layers/ProjectPlanets.ts`, `layers/ProjectViewer.ts`, `styles/08-project-planets.css` | `[РЕАЛИЗОВАНО В RUNTIME]` | После визитки первого цикла 21 проект портфолио летает по сцене планетами: в фазах 01–04 у краёв, к финалу — кольцом вокруг Уробороса. Нажатие открывает живой сайт проекта и ссылку на его код в полноэкранном окне, сцена на это время стоит и молчит (§8.5). |
 | **Языки UI** | `core/locale.ts`, `engine/hud/localeController.ts` | `[РЕАЛИЗОВАНО В RUNTIME]` | Полный перевод интерфейса и терминала. Начальный язык: URL → сохранённый выбор → настройки браузера → EN. Выбранный язык спереди, EN сзади у всех вращающихся элементов. |
 | **Звуковой движок** | `frontend/src/utils/audioSync.ts` (`AudioSyncEngine`) | `[РЕАЛИЗОВАНО В RUNTIME]` | Запрашивает воспроизведение при загрузке; при запрете автозапуска использует пользовательский жест. Спектральные огибающие имеют временно-независимое сглаживание. `audioSession.type = 'playback'` задаётся при наличии API, но поведение зависит от платформы. |
 | **Ядро Python 3** | `backend/main.py`, `backend/core/*.py` | `[ОФЛАЙН-ИНСТРУМЕНТ / CI VERIFIER]` | Реализует локальный HTTP/Binary сервер (`/api/health`, `/api/topology`, `/api/frame.bin`), CLI-верификатор (`--verify`) и проверки `unittest`. На статическом GitHub Pages Python-сервер не запущен (`CLIENT_ONLY`), а `PythonSocketClient` служит подготовленным и протестированным валидатором бинарных пакетов `'UNVS'`. |
@@ -346,7 +363,7 @@ UNIVERSE — интерактивная аудиовизуальная инст�
 
 ### 8.4. Общие визуальные сигналы и символы
 
-`styles/universe.css` сохраняет фиксированный порядок восьми модулей `01–08` (`08-project-planets.css` — ветка site, §8.5); `07-explanations.css` добавляет термины визитки, центральный док, окно и формулы с отдельной адаптацией. `CANONICAL_FINALE_LINES[3]` содержит `SCRAMBLER · KURAMOTO · fBm · VERLET · PLUMMER`: пять нативных кнопок открывают темы `prng`, `kuramoto`, `fbm`, `symplectic`, `plummer`. За ними в `[4]` идёт обычная текстовая строка `ASTRO · TYPESCRIPT/JAVASCRIPT · RUST/WASM · PYTHON · CUSTOM JSX/DOM · CANVAS2D · WEBGPU/WGSL · WEB AUDIO · HTML/CSS`. Строки статично переносятся по доступной ширине и сохраняют канонический порядок.
+`styles/universe.css` сохраняет фиксированный порядок восьми модулей `01–08` (`08-project-planets.css` — планеты-проекты, §8.5); `07-explanations.css` добавляет термины визитки, центральный док, окно и формулы с отдельной адаптацией. `CANONICAL_FINALE_LINES[3]` содержит `SCRAMBLER · KURAMOTO · fBm · VERLET · PLUMMER`: пять нативных кнопок открывают темы `prng`, `kuramoto`, `fbm`, `symplectic`, `plummer`. За ними в `[4]` идёт обычная текстовая строка `ASTRO · TYPESCRIPT/JAVASCRIPT · RUST/WASM · PYTHON · CUSTOM JSX/DOM · CANVAS2D · WEBGPU/WGSL · WEB AUDIO · HTML/CSS`. Строки статично переносятся по доступной ширине и сохраняют канонический порядок.
 
 Кнопки `btn-explanation-overview` и `btn-language` находятся внизу по центру и используют общие объёмные тела. `bootstrap.ts` монтирует одну немодальную панель из `layers/ExplanationDialog.ts`. На desktop она расположена слева под brand-card, симметрично правой телеметрии; окно и шкала фаз под ним образуют один столбец шириной `--hud-left-column`: от `1840px` — `min(512px, 50vw − 452px)`, кнопки фаз стоят по центру в один ряд; на среднем экране — `min(390px, 22vw − 0.4rem)` (от `1731px` — `min(390px, 31vw)`), кнопки фаз в две строки. До `920px` путеводитель и коллекция инспекторов ограничены измеренными `--hud-top-inset` и `--hud-bottom-inset`, оставляя верхнюю плашку и нижний пульт доступными. Кнопки центрального дока сохраняют минимум `60px` до общего масштаба `0.75`. Каталог `core/explainerTopics.ts` и переводы `core/explainerTranslations.ts` содержат все 15 тем, технические абзацы и подписи формул/источников на RU/EN/HE/ES. MathML и пути репозитория сохраняются; текстовая формула остаётся доступна.
 
@@ -468,7 +485,9 @@ GPU-проход проверяет компиляцию WGSL, реальную 
 
 Общий масштаб вращающихся HUD-тел задаётся `--hud-compact-scale: 0.75`; индивидуальные тени, остановка и увеличение при чтении сохраняются. Подпись `link-hud-github` имеет 18-секундный перелив нагретого металла: янтарный → коралловый → розовый → голубой → янтарный. Перелив использует существующий общий шаг; при pause/reduced motion цвет неподвижен. Другие кнопки сохраняют свою палитру.
 
-### 8.5. Планеты-проекты и просмотрщик (ветка `site`)
+### 8.5. Планеты-проекты и просмотрщик
+
+**Где живёт (сверка с git 12.12.2026).** Планеты и просмотрщик сделаны 07.11 в ветке `site`. 08.11 ветка `main` догнала `site` без отдельного коммита слияния, и дальше работа шла прямо в `main`. Планеты опубликованы на Pages вместе со сценой: на живом сайте есть `#project-planets-root`. Ветка `site` на GitHub стоит на `fbcd1a0` (07.11) и целиком входит в `main`.
 
 **Зачем.** UNIVERSE становится сайтом-портфолио и центром, из которого «пространственные врата» ведут в каждый проект. Каждый проект — своя вселенная со своим дизайном, музыкой и законами: из UNIVERSE посетитель попадает в другой мир, где видно, как проект работает и живёт.
 
@@ -476,9 +495,9 @@ GPU-проход проверяет компиляцию WGSL, реальную 
 
 **Когда видны (решение Алексея 07.11).** Сначала посетитель смотрит сам UNIVERSE: в первом цикле планет нет. Они появляются вместе с визиткой первого цикла (`finaleReachedOnce`) и дальше не пропадают ни в одной фазе. Параметр `?planets=1` будит их сразу — чтобы посмотреть, не дожидаясь финала.
 
-**Каталог (`core/projectCatalog.ts`).** У каждого из 21 проекта записаны:
+**Каталог (`core/projectCatalog.ts`).** В каталоге 22 проекта: 07.11 их был 21, Props добавлен 11.11. Размеры: `flagship` — 2 (Cosmo Game Hub, Умный холодильник), `showcase` — 13, `mini` — 7. У каждого записаны:
 - имя репозитория — оно же путь сайта `https://dubnovalexey.github.io/<id>/` и репозитория `https://github.com/DubnovAlexey/<id>`;
-- имя на русском и международное;
+- имя на русском и международное (поля `ru` и `en`; имён на иврите, испанском и французском в каталоге пока нет);
 - размер: `flagship` 30 px, `showcase` 23 px, `mini` 17 px;
 - цвет и значок.
 
@@ -549,9 +568,22 @@ GPU-проход проверяет компиляцию WGSL, реальную 
   - Escape закрывает окно и возвращает фокус;
   - на телефоне 390 px все планеты в пределах экрана.
 - QA живого сайта под нагрузкой 08.11 (headless Chrome на RTX 3060, 1366 × 768):
-  - все 21 проект открываются и закрываются по Escape, фокус возвращается на свою планету;
+  - все 21 проект открываются и закрываются по Escape, фокус возвращается на свою планету (Props добавлен позже, 11.11, этим прогоном не проверялся);
   - пока проект открыт, кадр 7 мс (сцена стоит);
   - 42 открытия подряд: куча JS 3,6 → 4,1 МБ и дальше не растёт, узлов DOM 2233 → 2252, слушателей событий столько же — утечек нет.
+
+**Витрина и пять больших проектов (сверка 12.12.2026).** 12.12 Алексей разделил работу на пять проектов: Горн-7, Форекс, Кабинет министров, Кузница миров и Universe. Universe — витрина, которая включает остальные проекты и хранилища на GitHub. Сейчас в каталоге только учебное портфолио, и все 22 сайта отвечают (HTTP 200). Здесь записано, чего на витрине пока нет и почему. Это опись, а не план: что и как показывать, решает Алексей.
+
+| Проект | Почему его нет в каталоге |
+| :--- | :--- |
+| Горн-7 | Сайт — `gorn-7.pages.dev` (Cloudflare), хранилище закрытое. Каталог умеет только адрес `PROJECT_SITE_ORIGIN/<id>/` и открытый код `PROJECT_REPO_ORIGIN/<id>`. |
+| Горн-7 на Unreal (`Gorn7_UE`) | Не веб-страница: показать можно только ролик или кадры. |
+| Кузница миров (`WorldForge`) | Закрытая станция; её README: «сама станция — нет» (не публикуется). |
+| Кабинет министров | Нет сайта и нет git-хранилища. |
+| Форекс | Личный проект: нет сайта и нет git-хранилища. |
+| `L_06_Coffee_vanil` | Был в планах мини-проектом, но его нет на GitHub. |
+
+Языки: сцена говорит на четырёх (RU, EN, HE, ES), имена планет — на двух, а правило 08.11 требует пять языков (с французским).
 
 ---
 
@@ -640,7 +672,7 @@ npm run dev
 
 **Карточка ссылки и страница без JavaScript (BUG-11).** LinkedIn, Telegram и почтовые клиенты не исполняют JS: превью ссылки они собирают только из мета-тегов. В `pages/index.astro` есть `description`, `canonical`, `theme-color` (цвет фона сцены `#020308`), Open Graph (`og:type/url/title/description/locale`) и `twitter:card`. Текст описания взят из README. Пока обложка 1200×630 не выбрана (бланк V7), `og:image` указывает на квадратную иконку, а `twitter:card` равен `summary`. С обложкой оба меняются на большую карточку (`summary_large_image`). Без JavaScript `<noscript>` показывает имя, суть работы и ссылки на GitHub вместо пустого чёрного экрана.
 
-**Проверки до слияния — `.github/workflows/ci.yml`.** Проект ведётся в двух ветках: `main` (сам UNIVERSE, публикуется на Pages) и `site` (будущий сайт-портфолио, не публикуется до финального слияния `site → main`). `deploy.yml` запускается только при пуше в `main`, поэтому без отдельного workflow ошибка в `site` или в pull request обнаружилась бы лишь после слияния. Как это закрыто:
+**Проверки до слияния — `.github/workflows/ci.yml`.** `ci.yml` писался, пока проект шёл в двух ветках: `main` публиковалась на Pages, а `site` (будущий сайт-портфолио) — нет. С 08.11 ветка `site` целиком входит в `main`, и работа идёт в `main` (§8.5). Триггеры по `site` в `ci.yml` остались от того этапа. `deploy.yml` запускается только при пуше в `main`, поэтому без отдельного workflow ошибка в pull request обнаружилась бы лишь после слияния. Как это закрыто:
 * `ci.yml` повторяет все шаги проверки `deploy.yml` — от `verify:repo` до `verify:pages-artifact`, включая Python, Rust, сборку WASM и production-сборку с base `/universe`, — но без загрузки и публикации артефакта.
 * Запуск: каждый pull request в `main` или `site`, пуши в `site` и `site/**`, ручной запуск.
 * Права только на чтение (`contents: read`). Новый пуш отменяет устаревшую проверку той же ветки.
